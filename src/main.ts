@@ -11,15 +11,14 @@ import {
 	WorkspaceFloating,
 	WorkspaceItem,
 	WorkspaceLeaf,
-	WorkspaceMobileDrawer,
 	WorkspaceRoot,
 	WorkspaceTabs,
 } from "obsidian";
 
-import { DEFAULT_SETTINGS, ganttChartPluginSettingTab } from "./SettingTabView";
-import type { OpenTabSettingsPluginSettings } from "./SettingTabView";
+import { DEFAULT_SETTINGS, ganttChartPluginSettingTab } from "./views/SettingTabView";
+import type { OpenTabSettingsPluginSettings } from "./views/SettingTabView";
 
-import { GanttChartView, VIEW_TYPE_GANTT } from "./ganttView";
+import { GanttChartView, VIEW_TYPE_GANTT } from "./views/ganttView";
 import { PLUGIN_VIEW_TYPES } from "./types";
 import type { PaneTypePatch, TabGroup } from "./types";
 
@@ -89,8 +88,6 @@ export default class MyPlugin extends Plugin {
 					},
 				);
 
-				// add a class to the button for delete when reload
-				this.ganttActionButtons.push(button);
 
 				// Mark this leaf as processed
 				this.processedLeaves.add(leafId);
@@ -177,7 +174,7 @@ export default class MyPlugin extends Plugin {
 		this.register(
 			around(Workspace.prototype, {
 				getLeaf(oldMethod: any) {
-					return function (
+					return function(
 						this: Workspace,
 						newLeaf?: PaneTypePatch | boolean,
 						...args
@@ -228,7 +225,7 @@ export default class MyPlugin extends Plugin {
 				// getUnpinnedLeaf is deprecated in favor of getLeaf(false). Obsidian doesn't use getUnpinnedLeaf anywhere
 				// except inside getLeaf, but some plugins still use it directly so we'll patch it as well.
 				getUnpinnedLeaf(oldMethod: any) {
-					return function (this: Workspace, ...args) {
+					return function(this: Workspace, ...args) {
 						if (plugin.settings.openInNewTab) {
 							return plugin.app.workspace.getLeaf("tab");
 						} else {
@@ -243,7 +240,7 @@ export default class MyPlugin extends Plugin {
 		this.register(
 			around(WorkspaceLeaf.prototype, {
 				openFile(oldMethod: any) {
-					return async function (
+					return async function(
 						this: WorkspaceLeaf,
 						file,
 						openState,
@@ -314,7 +311,7 @@ export default class MyPlugin extends Plugin {
 		this.register(
 			around(Keymap, {
 				isModEvent(oldMethod: any) {
-					return function (this: any, ...args) {
+					return function(this: any, ...args) {
 						let result = oldMethod.call(this, ...args);
 						if (
 							plugin.settings.openInNewTab &&
@@ -422,6 +419,20 @@ export default class MyPlugin extends Plugin {
 
 		this.addRibbonIcon("calendar-range", "Gantt Chart", () => {
 			this.activateView();
+		});
+
+		// Add ribbon icon for PDF printing
+		this.addRibbonIcon("printer", "Print current file to PDF", () => {
+			this.printCurrentFileToPDF();
+		});
+
+		// Add command for PDF printing
+		this.addCommand({
+			id: 'print-current-file-pdf',
+			name: 'Print current file to PDF',
+			callback: () => {
+				this.printCurrentFileToPDF();
+			}
 		});
 
 		this.app.workspace.onLayoutReady(() => {
